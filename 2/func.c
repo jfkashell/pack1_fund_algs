@@ -3,25 +3,40 @@
 status_code_t parse_uint(const char *str, unsigned int *result) {
     if (str == NULL || result == NULL) return STATUS_ERROR_INVALID_INPUT;
     
-    char *endptr;
-    errno = 0;
-    unsigned long val = strtoul(str, &endptr, 10);
+    const char *p = str;
 
-    if (errno == ERANGE || val > UINT_MAX) {
+    while (isspace((unsigned char)*p)) {
+        p++;
+    }
+
+    if (*p == '-') return STATUS_ERROR_INVALID_INPUT;
+    if (*p == '+') p++;
+
+    if (!isdigit((unsigned char)*p)) {
         return STATUS_ERROR_INVALID_INPUT;
     }
-    if (str == endptr) {
-        return STATUS_ERROR_INVALID_INPUT;
-    }
+
+    unsigned int acc = 0;
     
-    while (*endptr != '\0') {
-        if (*endptr != ' ' && *endptr != '\t' && *endptr != '\n' && *endptr != '\r') {
+    while (isdigit((unsigned char)*p)) {
+        int digit = *p - '0';
+
+        if (acc > (UINT_MAX - digit) / 10) {
             return STATUS_ERROR_INVALID_INPUT;
         }
-        endptr++;
+
+        acc = acc * 10 + digit;
+        p++;
     }
 
-    *result = (unsigned int)val;
+    while (*p != '\0') {
+        if (!isspace((unsigned char)*p)) {
+            return STATUS_ERROR_INVALID_INPUT;
+        }
+        p++;
+    }
+
+    *result = acc;
     return STATUS_OK;
 }
 
